@@ -925,6 +925,23 @@ public static class ReportWriter
         }
     }
 
+    private static void WriteOptionalCsv<T>(string path, IReadOnlyList<T> rows)
+    {
+        if (rows.Count > 0)
+        {
+            File.WriteAllText(path, ToCsv(rows));
+        }
+        else if (File.Exists(path))
+        {
+            // A rerun can leave the previous table beside a new result.json. Leave other schemas alone.
+            string header = ToCsv(Array.Empty<T>()).TrimEnd();
+            if (string.Equals(File.ReadLines(path).FirstOrDefault(), header, StringComparison.Ordinal))
+            {
+                File.Delete(path);
+            }
+        }
+    }
+
     public static void WriteAll(BacktestResult result, string directory)
     {
         ArgumentNullException.ThrowIfNull(result);
@@ -939,20 +956,9 @@ public static class ReportWriter
         File.WriteAllText(Path.Combine(directory, "fills.csv"), ToCsv(result.Fills));
         File.WriteAllText(Path.Combine(directory, "positions.csv"), ToCsv(result.Positions));
         File.WriteAllText(Path.Combine(directory, "accounts.csv"), ToCsv(result.Accounts));
-        if (result.Funding.Count > 0)
-        {
-            File.WriteAllText(Path.Combine(directory, "funding.csv"), ToCsv(result.Funding));
-        }
-
-        if (result.ModuleCharges.Count > 0)
-        {
-            File.WriteAllText(Path.Combine(directory, "module_charges.csv"), ToCsv(result.ModuleCharges));
-        }
-
-        if (result.Liquidations.Count > 0)
-        {
-            File.WriteAllText(Path.Combine(directory, "liquidations.csv"), ToCsv(result.Liquidations));
-        }
+        WriteOptionalCsv(Path.Combine(directory, "funding.csv"), result.Funding);
+        WriteOptionalCsv(Path.Combine(directory, "module_charges.csv"), result.ModuleCharges);
+        WriteOptionalCsv(Path.Combine(directory, "liquidations.csv"), result.Liquidations);
 
         foreach ((Currency currency, IReadOnlyList<EquityPoint> curve) in result.EquityCurves)
         {
