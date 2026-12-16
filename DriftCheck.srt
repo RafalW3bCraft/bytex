@@ -1,0 +1,72 @@
+1
+00:00:00,000 --> 00:00:01,760
+Two Bitcoin charts.
+
+2
+00:00:01,760 --> 00:00:05,420
+Both climb 2.4% in 24 minutes.
+
+3
+00:00:05,420 --> 00:00:07,040
+One rises steadily.
+
+4
+00:00:07,040 --> 00:00:09,350
+The other jumps in a single minute.
+
+5
+00:00:09,350 --> 00:00:11,750
+Should they trigger the same trade?
+
+6
+00:00:11,750 --> 00:00:15,800
+DriftCheck measures how much of the move comes from one candle.
+
+7
+00:00:15,800 --> 00:00:19,340
+If that candle accounts for more than a quarter of the squared gains,
+
+8
+00:00:19,340 --> 00:00:21,600
+the strategy skips the entry.
+
+9
+00:00:21,600 --> 00:00:25,000
+We tested that single rule in the Bytex simulator,
+
+10
+00:00:25,000 --> 00:00:28,130
+using every minute of November 2026.
+
+11
+00:00:28,130 --> 00:00:33,910
+With the filter on, fills fell from 774 to 246.
+
+12
+00:00:33,910 --> 00:00:35,970
+Both runs lost money.
+
+13
+00:00:35,970 --> 00:00:39,080
+Before fees, the filter actually did worse.
+
+14
+00:00:39,080 --> 00:00:44,190
+But fewer trades saved over 350 units of Tether in simulated fees,
+
+15
+00:00:44,190 --> 00:00:47,320
+cutting the net loss by 61%.
+
+16
+00:00:47,320 --> 00:00:49,990
+Open pull request 2050.
+
+17
+00:00:49,990 --> 00:00:51,840
+Run the 18 tests.
+
+18
+00:00:51,840 --> 00:00:54,790
+Then switch the filter off and see what changes.
+
