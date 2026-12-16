@@ -19,6 +19,46 @@ public sealed class FundingTests
     private static SimOptions NoFees => new() { FeeModel = new FixedFeeModel(Money.Zero(Currencies.USDT)) };
 
     [Fact]
+    public void Reusing_a_report_directory_does_not_carry_a_payment_into_a_spot_run()
+    {
+        using SimHarness first = SimHarness.Perp(NoFees);
+        first.Quote(1000, 40_000m, 40_000m)
+            .At(1500, s => s.Submit(s.Orders.Market(first.Id, OrderSide.Buy, first.Qty(1m))))
+            .Quote(2000, 40_000m, 40_000m)
+            .Funding(2500, Rate)
+            .Run();
+        using SimHarness second = SimHarness.Spot();
+        second.Quote(1000, 100m, 100m).Quote(2000, 101m, 101m).Run();
+
+        string folder = Directory.CreateTempSubdirectory("bytex-report-").FullName;
+        try
+        {
+            string csv = Path.Combine(folder, "funding.csv");
+            BacktestResult funded = first.Engine.GetResult();
+            Assert.Equal(-4m, Assert.Single(funded.Funding).Amount);
+            ReportWriter.WriteAll(funded, folder);
+            Assert.Equal(ReportWriter.ToCsv(funded.Funding), File.ReadAllText(csv));
+
+            string notes = Path.Combine(folder, "notes.csv");
+            string other = Path.Combine(folder, "liquidations.csv");
+            File.WriteAllText(notes, "keep");
+            File.WriteAllText(other, "different schema");
+
+            BacktestResult spot = second.Engine.GetResult();
+            Assert.Empty(spot.Funding);
+            ReportWriter.WriteAll(spot, folder);
+            Assert.Equal(ReportWriter.ToJson(spot), File.ReadAllText(Path.Combine(folder, "result.json")));
+            Assert.Equal("keep", File.ReadAllText(notes));
+            Assert.Equal("different schema", File.ReadAllText(other));
+            Assert.False(File.Exists(csv), "The previous run's funding.csv survived the spot report.");
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    [Fact]
     public void A_long_pays_a_positive_rate()
     {
         // One contract at 50 000 with a rate of 0.01 %: 5 USDT out of the account.
